@@ -103,6 +103,16 @@ public class EmployeesController(
             activity?.TraceId,
             updateEmployeeDto.Email);
 
+        if (id < 0)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Invalid employee ID",
+                Detail = "Employee ID must be greater than zero."
+            });
+        }
+
         await _updateEmployeeValidator.ValidateAndThrowAsync(updateEmployeeDto);
 
         Employee? employee = await _employeeService.GetEmployeeByIdAsync(id);

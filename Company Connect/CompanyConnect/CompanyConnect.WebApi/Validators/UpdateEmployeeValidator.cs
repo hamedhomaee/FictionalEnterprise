@@ -26,9 +26,11 @@ public class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeDto>
             .WithMessage("At least one field must be provided for updating.");
 
         RuleFor(e => e.FirstName)
+            .NotEmpty()
             .MaximumLength(50);
 
         RuleFor(e => e.LastName)
+            .NotEmpty()
             .MaximumLength(50);
 
         RuleFor(e => e.Email)
@@ -47,7 +49,11 @@ public class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeDto>
             .When(e => !string.IsNullOrWhiteSpace(e.Email));
 
         RuleFor(e => e.PhoneNumber)
+            .NotEmpty()
             .MaximumLength(20);
+
+        RuleFor(e => e.JobTitle)
+            .NotEmpty();
 
         RuleFor(e => e.Salary)
             .GreaterThanOrEqualTo(0);

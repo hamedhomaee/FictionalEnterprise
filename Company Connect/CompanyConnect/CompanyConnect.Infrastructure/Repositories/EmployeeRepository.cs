@@ -13,6 +13,8 @@ public class EmployeeRepository(
 
     public async Task AddEmployeeAsync(Employee employee)
     {
+        employee.CreatedAt = DateTime.Now;
+        
         _applicationDbContext.Employees.Add(employee);
 
         await _applicationDbContext.SaveChangesAsync();
@@ -90,6 +92,8 @@ public class EmployeeRepository(
 
         if (employee.IsEmploymentTerminated != default)
             employeeToUpdate.IsEmploymentTerminated = employee.IsEmploymentTerminated;
+
+        employeeToUpdate.UpdatedAt = DateTime.Now;
 
         await _applicationDbContext.SaveChangesAsync();
     }
