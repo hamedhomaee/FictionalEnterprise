@@ -478,6 +478,51 @@ public class EmployeesControllerTests(
             await RemoveFakeEmployeeFromDatabase();
         }
     }
+    
+    [Fact]
+    public async Task UpdateEmployeeAsync_WhenEmailAddressNotValid_ShouldReturn400Result()
+    {
+        try
+        {
+            // Arrange
+            var expectedValue = HttpStatusCode.BadRequest;
+
+            Employee expectedEmployee = new()
+            {
+                FirstName = "Fake First Name",
+                LastName = "Fake Last Name",
+                Email = "invalid@emailaddress@example.com",
+                PhoneNumber = "0123456789",
+                HireDate = DateTime.Now,
+                Department = "Fake Department",
+                JobTitle = "Fake Job Title",
+                Salary = 5000.5M
+            };
+
+            // Create the fake employee for the first time
+            await AddFakeEmployeeIntoDatabase();
+
+            HttpRequestMessage updateEmployeeHttpRequestMessage = new(
+                HttpMethod.Put,
+                $"{EmployeesEndpoint}/{_fakeEmployeeId}")
+            {
+                Content = JsonContent.Create(expectedEmployee)
+            };
+
+            // Act
+            var response = await _employeesControllerFixture
+                .HttpClient.SendAsync(updateEmployeeHttpRequestMessage);
+
+            var actualValue = response.StatusCode;
+
+            // Assert
+            Assert.Equal(expectedValue, actualValue);
+        }
+        finally
+        {
+            await RemoveFakeEmployeeFromDatabase();
+        }
+    }
     #endregion
 
     #region PrivateMethods
@@ -518,7 +563,7 @@ public class EmployeesControllerTests(
                         .ExecuteDeleteAsync();
     }
 
-    private bool AreUpdatedValuesPersisted(Employee expected, Employee actual)
+    private static bool AreUpdatedValuesPersisted(Employee expected, Employee actual)
     {
         return expected.FirstName == actual.FirstName
             && expected.LastName == actual.LastName
