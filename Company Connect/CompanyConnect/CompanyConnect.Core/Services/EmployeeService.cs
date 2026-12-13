@@ -10,11 +10,11 @@ public class EmployeeService(
 {
     private readonly IEmployeeRepository _employeeRepository = employeeRepository;
 
-    public async Task AddEmployeeAsync(Employee employee) =>
-        await _employeeRepository.AddEmployeeAsync(employee);
+    public async Task AddEmployeeAsync(Employee employee, CancellationToken cancellationToken) =>
+        await _employeeRepository.AddEmployeeAsync(employee, cancellationToken);
 
-    public async Task UpdateEmployeeAsync(Employee employee) =>
-        await _employeeRepository.UpdateEmployeeAsync(employee);
+    public async Task UpdateEmployeeAsync(Employee employee, CancellationToken cancellationToken) =>
+        await _employeeRepository.UpdateEmployeeAsync(employee, cancellationToken);
 
     public async Task<Employee?> GetEmployeeByIdAsync(int id)
     {
@@ -34,4 +34,7 @@ public class EmployeeService(
                 pageSize,
                 cancellationToken);
     }
+
+    public async Task DeleteEmployeeAsync(int id, CancellationToken cancellationToken) =>
+        await _employeeRepository.DeleteEmployeeAsync(id, cancellationToken);
 }

@@ -3,6 +3,7 @@ using AutoMapper;
 using CompanyConnect.Core.Domain.Entities;
 using CompanyConnect.Core.Dto;
 using CompanyConnect.Core.ServiceContracts;
+using CompanyConnect.Core.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 
@@ -28,7 +29,9 @@ public class EmployeesController(
     [Consumes("application/json")]
     [ProducesResponseType(typeof(Employee), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<Employee>> CreateEmployeeAsync(CreateEmployeeDto createEmployeeDto)
+    public async Task<ActionResult<Employee>> CreateEmployeeAsync(
+        CreateEmployeeDto createEmployeeDto,
+        CancellationToken cancellationToken)
     {
         var activity = Activity.Current;
 
@@ -41,7 +44,7 @@ public class EmployeesController(
 
         Employee employee = _mapper.Map<Employee>(createEmployeeDto);
 
-        await _employeeService.AddEmployeeAsync(employee);
+        await _employeeService.AddEmployeeAsync(employee, cancellationToken);
 
         return Created();
     }
@@ -94,7 +97,8 @@ public class EmployeesController(
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Employee>> UpdateEmployeeAsync(
         int id,
-        UpdateEmployeeDto updateEmployeeDto)
+        UpdateEmployeeDto updateEmployeeDto,
+        CancellationToken cancellationToken)
     {
         var activity = Activity.Current;
 
@@ -134,7 +138,25 @@ public class EmployeesController(
 
         _mapper.Map(updateEmployeeDto, employee);
 
-        await _employeeService.UpdateEmployeeAsync(employee);
+        await _employeeService.UpdateEmployeeAsync(employee, cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteEmployeeAsync(int id, CancellationToken cancellationToken)
+    {
+        if (id == 0)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Employee ID must be greater than zero.");
+        }
+
+        await _employeeService.DeleteEmployeeAsync(id, cancellationToken);
 
         return NoContent();
     }

@@ -9,8 +9,8 @@ public interface IEmployeeRepository
         int pageNumber, 
         int pageSize,
         CancellationToken cancellationToken); 
-    public Task AddEmployeeAsync(Employee employee); 
-    public Task UpdateEmployeeAsync(Employee employee); 
-    public Task DeleteEmployeeAsync(int employeeId);
+    public Task AddEmployeeAsync(Employee employee, CancellationToken cancellationToken); 
+    public Task UpdateEmployeeAsync(Employee employee, CancellationToken cancellationToken); 
+    public Task DeleteEmployeeAsync(int employeeId, CancellationToken cancellationToken);
     public Task<bool> IsEmployeeDuplicateAsync(string email, int excludedEmployeeId = 0);
 }

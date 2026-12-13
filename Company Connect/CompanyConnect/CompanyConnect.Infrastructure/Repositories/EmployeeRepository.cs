@@ -11,16 +11,16 @@ public class EmployeeRepository(
 {
     private readonly ApplicationDbContext _applicationDbContext = applicationDbContext;
 
-    public async Task AddEmployeeAsync(Employee employee)
+    public async Task AddEmployeeAsync(Employee employee, CancellationToken cancellationToken)
     {
         employee.CreatedAt = DateTime.Now;
         
         _applicationDbContext.Employees.Add(employee);
 
-        await _applicationDbContext.SaveChangesAsync();
+        await _applicationDbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteEmployeeAsync(int employeeId)
+    public async Task DeleteEmployeeAsync(int employeeId, CancellationToken cancellationToken)
     {
         Employee employee;
 
@@ -30,7 +30,7 @@ public class EmployeeRepository(
 
         _applicationDbContext.Employees.Remove(employee);
 
-        var result = await _applicationDbContext.SaveChangesAsync();
+        var result = await _applicationDbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<Employee?> GetEmployeeAsync(int employeeId)
@@ -59,7 +59,7 @@ public class EmployeeRepository(
         return employees;
     }
 
-    public async Task UpdateEmployeeAsync(Employee employee)
+    public async Task UpdateEmployeeAsync(Employee employee, CancellationToken cancellationToken)
     {
         var employeeToUpdate = await _applicationDbContext
             .Employees
@@ -95,7 +95,7 @@ public class EmployeeRepository(
 
         employeeToUpdate.UpdatedAt = DateTime.Now;
 
-        await _applicationDbContext.SaveChangesAsync();
+        await _applicationDbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<bool> IsEmployeeDuplicateAsync(string email, int excludedEmployeeId = 0)

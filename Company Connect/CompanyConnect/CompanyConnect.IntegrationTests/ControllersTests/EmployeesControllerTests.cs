@@ -676,7 +676,7 @@ public class EmployeesControllerTests(
 
         await _employeesControllerFixture
             .ApplicationDbContext
-                .SaveChangesAsync();
+                .SaveChangesAsync(cancellationToken);
 
         return employee.Id;
     }
