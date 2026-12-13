@@ -113,7 +113,17 @@ public class EmployeesController(
             });
         }
 
-        await _updateEmployeeValidator.ValidateAndThrowAsync(updateEmployeeDto);
+        // Validating the UpdateEmployeeDto
+        {
+            var context = ValidationContext<UpdateEmployeeDto>
+                .CreateWithOptions(
+                    updateEmployeeDto,
+                    options => options.ThrowOnFailures());
+
+            context.RootContextData["EmployeeId"] = id;
+
+            await _updateEmployeeValidator.ValidateAsync(context);
+        }
 
         Employee? employee = await _employeeService.GetEmployeeByIdAsync(id);
 

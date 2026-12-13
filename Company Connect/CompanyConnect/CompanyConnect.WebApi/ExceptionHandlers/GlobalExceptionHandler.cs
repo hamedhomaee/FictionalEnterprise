@@ -18,6 +18,9 @@ internal sealed class GlobalExceptionHandler(
     {
         var (statusCode, title) = exception switch
         {
+            ValidationException ex when ex.Errors.Any(static e => e.ErrorCode == "409") =>
+                (StatusCodes.Status409Conflict, "Conflict"),
+
             ValidationException =>
                 (StatusCodes.Status400BadRequest, "Validation failed"),
 

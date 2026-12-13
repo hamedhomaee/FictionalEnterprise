@@ -12,7 +12,6 @@ public class EmployeesControllerTests(
 {
     private readonly EmployeesControllerFixture _employeesControllerFixture = employeesControllerFixture;
     private const string EmployeesEndpoint = "api/employees";
-    private int _fakeEmployeeId;
 
     #region CreateEmployeeAsync
     [Fact]
@@ -28,7 +27,7 @@ public class EmployeesControllerTests(
                 FirstName = "Fake First Name",
                 LastName = "Fake Last Name",
                 Email = Constants.FakeEmailAddress,
-                PhoneNumber = "0123456",
+                PhoneNumber = Constants.FakePhoneNumber,
                 HireDate = DateTime.Now,
                 Department = "Fake Department",
                 JobTitle = "Fake Job Title",
@@ -82,7 +81,7 @@ public class EmployeesControllerTests(
             FirstName = "Fake First Name",
             LastName = "Fake Last Name",
             Email = "",
-            PhoneNumber = "0123456",
+            PhoneNumber = Constants.FakePhoneNumber,
             HireDate = DateTime.Now,
             Department = "Fake Department",
             JobTitle = "Fake Job Title",
@@ -119,7 +118,7 @@ public class EmployeesControllerTests(
             FirstName = "Fake First Name",
             LastName = "Fake Last Name",
             Email = "invalid email address",
-            PhoneNumber = "0123456",
+            PhoneNumber = Constants.FakePhoneNumber,
             HireDate = DateTime.Now,
             Department = "Fake Department",
             JobTitle = "Fake Job Title",
@@ -148,17 +147,19 @@ public class EmployeesControllerTests(
     [Fact]
     public async Task CreateEmployeeAsync_WhenEmailAddressAlreadyExists_ShouldReturnBadRequestResult()
     {
+        int fakeEmployeeId = 0;
+
         try
         {
             // Arrange
             var expectedValue = HttpStatusCode.BadRequest;
 
-            Employee employee = new()
+            Employee fakeEmployee = new()
             {
                 FirstName = "Fake First Name",
                 LastName = "Fake Last Name",
                 Email = Constants.FakeEmailAddress,
-                PhoneNumber = "0123456",
+                PhoneNumber = Constants.FakePhoneNumber,
                 HireDate = DateTime.Now,
                 Department = "Fake Department",
                 JobTitle = "Fake Job Title",
@@ -168,14 +169,14 @@ public class EmployeesControllerTests(
             };
 
             // Create the fake employee for the first time
-            await AddFakeEmployeeIntoDatabase();
+            fakeEmployeeId = await AddFakeEmployeeIntoDatabase(fakeEmployee);
 
             // Create the employee with the same email address
             HttpRequestMessage createEmployeeHttpRequestMessage = new(
                 HttpMethod.Post,
                 EmployeesEndpoint)
             {
-                Content = JsonContent.Create(employee)
+                Content = JsonContent.Create(fakeEmployee)
             };
 
             // Act
@@ -190,7 +191,7 @@ public class EmployeesControllerTests(
         }
         finally
         {
-            await RemoveFakeEmployeeFromDatabase();
+            await RemoveFakeEmployeeFromDatabase(fakeEmployeeId);
         }
     }
     #endregion
@@ -312,31 +313,49 @@ public class EmployeesControllerTests(
     [Fact]
     public async Task UpdateEmployeeAsync_WhenPerformedOnExistingEmployeeWithValidData_ShouldReturnNoContentResultAndValuesArePersisted()
     {
+        int fakeEmployeeId = 0;
         try
         {
             // Arrange
             var expectedValue = HttpStatusCode.NoContent;
 
-            Employee expectedEmployee = new()
+            Employee fakeEmployee = new()
+            {
+                FirstName = "Fake First Name",
+                LastName = "Fake Last Name",
+                Email = Constants.FakeEmailAddress,
+                PhoneNumber = Constants.FakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Fake Department",
+                JobTitle = "Fake Job Title",
+                Salary = 4000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            Employee updatedFakeEmployee = new()
             {
                 FirstName = "Updated Fake First Name",
                 LastName = "Updated Fake Last Name",
-                Email = "updatedfakeemail@example.com",
-                PhoneNumber = "0123456789",
+                Email = Constants.SecondFakeEmailAddress,
+                PhoneNumber = Constants.SecondFakePhoneNumber,
                 HireDate = DateTime.Now,
                 Department = "Updated Fake Department",
                 JobTitle = "Updated Fake Job Title",
-                Salary = 5000.5M
+                Salary = 5000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
             };
 
             // Create the fake employee for the first time
-            await AddFakeEmployeeIntoDatabase();
+            fakeEmployeeId = await AddFakeEmployeeIntoDatabase(fakeEmployee);
 
+            // Update the fake employee
             HttpRequestMessage updateEmployeeHttpRequestMessage = new(
                 HttpMethod.Put,
-                $"{EmployeesEndpoint}/{_fakeEmployeeId}")
+                $"{EmployeesEndpoint}/{fakeEmployeeId}")
             {
-                Content = JsonContent.Create(expectedEmployee)
+                Content = JsonContent.Create(updatedFakeEmployee)
             };
 
             // Act
@@ -349,17 +368,17 @@ public class EmployeesControllerTests(
             Assert.Equal(expectedValue, actualValue);
 
             // Get the updated employee from the database
-            Employee? actualEmployee = await _employeesControllerFixture
+            Employee? actualUpdatedEmployee = await _employeesControllerFixture
                 .ApplicationDbContext
                     .Employees
                         .AsNoTracking()
-                            .FirstOrDefaultAsync(e => e.Id == _fakeEmployeeId);
+                            .FirstOrDefaultAsync(e => e.Id == fakeEmployeeId);
 
-            Assert.True(AreUpdatedValuesPersisted(expectedEmployee!, actualEmployee));
+            Assert.True(AreUpdatedValuesPersisted(updatedFakeEmployee, actualUpdatedEmployee!));
         }
         finally
         {
-            await RemoveFakeEmployeeFromDatabase();
+            await RemoveFakeEmployeeFromDatabase(fakeEmployeeId);
         }
     }
 
@@ -373,8 +392,8 @@ public class EmployeesControllerTests(
         {
             FirstName = "Updated Fake First Name",
             LastName = "Updated Fake Last Name",
-            Email = "updatedfakeemail@example.com",
-            PhoneNumber = "0123456789",
+            Email = Constants.SecondFakeEmailAddress,
+            PhoneNumber = Constants.SecondFakePhoneNumber,
             HireDate = DateTime.Now,
             Department = "Updated Fake Department",
             JobTitle = "Updated Fake Job Title",
@@ -409,8 +428,8 @@ public class EmployeesControllerTests(
         {
             FirstName = "Updated Fake First Name",
             LastName = "Updated Fake Last Name",
-            Email = "updatedfakeemail@example.com",
-            PhoneNumber = "0123456789",
+            Email = Constants.SecondFakeEmailAddress,
+            PhoneNumber = Constants.SecondFakePhoneNumber,
             HireDate = DateTime.Now,
             Department = "Updated Fake Department",
             JobTitle = "Updated Fake Job Title",
@@ -437,76 +456,50 @@ public class EmployeesControllerTests(
     [Fact]
     public async Task UpdateEmployeeAsync_WhenAnyRequiredFieldIsEmpty_ShouldReturn400Result()
     {
+        int fakeEmployeeId = 0;
+
         try
         {
             // Arrange
             var expectedValue = HttpStatusCode.BadRequest;
 
-            Employee expectedEmployee = new()
-            {
-                FirstName = "Updated Fake First Name",
-                LastName = "Updated Fake Last Name",
-                Email = "updatedfakeemail@example.com",
-                PhoneNumber = "0123456789",
-                HireDate = DateTime.Now,
-                Department = "Updated Fake Department",
-                JobTitle = "",
-                Salary = 5000.5M
-            };
-
-            // Create the fake employee for the first time
-            await AddFakeEmployeeIntoDatabase();
-
-            HttpRequestMessage updateEmployeeHttpRequestMessage = new(
-                HttpMethod.Put,
-                $"{EmployeesEndpoint}/{_fakeEmployeeId}")
-            {
-                Content = JsonContent.Create(expectedEmployee)
-            };
-
-            // Act
-            var response = await _employeesControllerFixture
-                .HttpClient.SendAsync(updateEmployeeHttpRequestMessage);
-
-            var actualValue = response.StatusCode;
-
-            // Assert
-            Assert.Equal(expectedValue, actualValue);
-        }
-        finally
-        {
-            await RemoveFakeEmployeeFromDatabase();
-        }
-    }
-    
-    [Fact]
-    public async Task UpdateEmployeeAsync_WhenEmailAddressNotValid_ShouldReturn400Result()
-    {
-        try
-        {
-            // Arrange
-            var expectedValue = HttpStatusCode.BadRequest;
-
-            Employee expectedEmployee = new()
+            Employee fakeEmployee = new()
             {
                 FirstName = "Fake First Name",
                 LastName = "Fake Last Name",
-                Email = "invalid@emailaddress@example.com",
-                PhoneNumber = "0123456789",
+                Email = Constants.FakeEmailAddress,
+                PhoneNumber = Constants.FakePhoneNumber,
                 HireDate = DateTime.Now,
                 Department = "Fake Department",
                 JobTitle = "Fake Job Title",
-                Salary = 5000.5M
+                Salary = 4000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            // We leave the Job Title empty
+            Employee updatedFakeEmployee = new()
+            {
+                FirstName = "Updated Fake First Name",
+                LastName = "Updated Fake Last Name",
+                Email = Constants.SecondFakeEmailAddress,
+                PhoneNumber = Constants.SecondFakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Updated Fake Department",
+                JobTitle = "",
+                Salary = 5000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
             };
 
             // Create the fake employee for the first time
-            await AddFakeEmployeeIntoDatabase();
+            fakeEmployeeId = await AddFakeEmployeeIntoDatabase(fakeEmployee);
 
             HttpRequestMessage updateEmployeeHttpRequestMessage = new(
                 HttpMethod.Put,
-                $"{EmployeesEndpoint}/{_fakeEmployeeId}")
+                $"{EmployeesEndpoint}/{fakeEmployeeId}")
             {
-                Content = JsonContent.Create(expectedEmployee)
+                Content = JsonContent.Create(updatedFakeEmployee)
             };
 
             // Act
@@ -520,29 +513,162 @@ public class EmployeesControllerTests(
         }
         finally
         {
-            await RemoveFakeEmployeeFromDatabase();
+            await RemoveFakeEmployeeFromDatabase(fakeEmployeeId);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateEmployeeAsync_WhenEmailAddressNotValid_ShouldReturn400Result()
+    {
+        int fakeEmployeeId = 0;
+
+        try
+        {
+            // Arrange
+            var expectedValue = HttpStatusCode.BadRequest;
+
+            Employee fakeEmployee = new()
+            {
+                FirstName = "Fake First Name",
+                LastName = "Fake Last Name",
+                Email = Constants.FakeEmailAddress,
+                PhoneNumber = Constants.FakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Fake Department",
+                JobTitle = "Fake Job Title",
+                Salary = 4000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            Employee updatedFakeEmployee = new()
+            {
+                FirstName = "Updated Fake First Name",
+                LastName = "Updated Fake Last Name",
+                Email = Constants.InvalidEmailAddress,
+                PhoneNumber = Constants.SecondFakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Updated Fake Department",
+                JobTitle = "Updated Fake Job Title",
+                Salary = 5000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            // Create the fake employee for the first time
+            fakeEmployeeId = await AddFakeEmployeeIntoDatabase(fakeEmployee);
+
+            HttpRequestMessage updateEmployeeHttpRequestMessage = new(
+                HttpMethod.Put,
+                $"{EmployeesEndpoint}/{fakeEmployeeId}")
+            {
+                Content = JsonContent.Create(updatedFakeEmployee)
+            };
+
+            // Act
+            var response = await _employeesControllerFixture
+                .HttpClient.SendAsync(updateEmployeeHttpRequestMessage);
+
+            var actualValue = response.StatusCode;
+
+            // Assert
+            Assert.Equal(expectedValue, actualValue);
+        }
+        finally
+        {
+            await RemoveFakeEmployeeFromDatabase(fakeEmployeeId);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateEmployeeAsync_WhenProvidedEmailAddressAlreadyExists_ShouldReturn409Result()
+    {
+        bool shouldSkipFinallyBlock = false;
+        int firstFakeEmployeeId = 0;
+
+        try
+        {
+            // Arrange
+            var expectedValue = HttpStatusCode.Conflict;
+
+            Employee fakeEmployee = new()
+            {
+                FirstName = "Fake First Name",
+                LastName = "Fake Last Name",
+                Email = Constants.FakeEmailAddress,
+                PhoneNumber = Constants.FakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Fake Department",
+                JobTitle = "Fake Job Title",
+                Salary = 4000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            // Get email address of an employee that already exists in the database
+            // We will update the fakeEmployee with this email address so we get the error
+            // We need this scenario because in the application if the email address is equal to 
+            // the email address of the person that we actually want to update, this is a valid operation
+            Employee? alreadyInDatabaseExistingEmployee = await _employeesControllerFixture
+                .ApplicationDbContext
+                    .Employees
+                        .AsNoTracking()
+                            .OrderByDescending(e => e.Id)
+                                .FirstOrDefaultAsync();
+
+            if (alreadyInDatabaseExistingEmployee is null)
+            {
+                shouldSkipFinallyBlock = true;
+
+                throw new Exception("No employee exists in the database.");
+            }
+
+            Employee updatedFakeEmployee = new()
+            {
+                FirstName = "Updated Fake First Name",
+                LastName = "Updated Fake Last Name",
+                Email = alreadyInDatabaseExistingEmployee.Email,
+                PhoneNumber = Constants.SecondFakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Updated Fake Department",
+                JobTitle = "Updated Fake Job Title",
+                Salary = 5000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            // Create the fake employee for the first time
+            firstFakeEmployeeId = await AddFakeEmployeeIntoDatabase(fakeEmployee);
+
+            HttpRequestMessage updateEmployeeHttpRequestMessage = new(
+                HttpMethod.Put,
+                $"{EmployeesEndpoint}/{firstFakeEmployeeId}")
+            {
+                Content = JsonContent.Create(updatedFakeEmployee)
+            };
+
+            // Act
+            var response = await _employeesControllerFixture
+                .HttpClient.SendAsync(updateEmployeeHttpRequestMessage);
+
+            var actualValue = response.StatusCode;
+
+            // Assert
+            Assert.Equal(expectedValue, actualValue);
+        }
+        finally
+        {
+            if (!shouldSkipFinallyBlock)
+            {
+                await RemoveFakeEmployeeFromDatabase(firstFakeEmployeeId);
+            }
         }
     }
     #endregion
 
     #region PrivateMethods
-    private async Task AddFakeEmployeeIntoDatabase()
+    private async Task<int> AddFakeEmployeeIntoDatabase(Employee employee)
     {
-        Employee employee = new()
-        {
-            FirstName = "Fake First Name",
-            LastName = "Fake Last Name",
-            Email = Constants.FakeEmailAddress,
-            PhoneNumber = "0123456",
-            HireDate = DateTime.Now,
-            Department = "Fake Department",
-            JobTitle = "Fake Job Title",
-            Salary = 4000.9M,
-            IsEmploymentTerminated = false,
-            CreatedAt = DateTime.Now,
-            UpdatedAt = null
-        };
-
         await _employeesControllerFixture
             .ApplicationDbContext
                 .Employees
@@ -552,14 +678,14 @@ public class EmployeesControllerTests(
             .ApplicationDbContext
                 .SaveChangesAsync();
 
-        _fakeEmployeeId = employee.Id;
+        return employee.Id;
     }
 
-    private async Task RemoveFakeEmployeeFromDatabase()
+    private async Task RemoveFakeEmployeeFromDatabase(int id)
     {
         await _employeesControllerFixture
                 .ApplicationDbContext
-                    .Employees.Where(e => e.Id == _fakeEmployeeId)
+                    .Employees.Where(e => e.Id == id)
                         .ExecuteDeleteAsync();
     }
 

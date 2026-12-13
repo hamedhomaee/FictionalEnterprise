@@ -98,11 +98,11 @@ public class EmployeeRepository(
         await _applicationDbContext.SaveChangesAsync();
     }
 
-    public async Task<bool> IsEmployeeDuplicateAsync(string email)
+    public async Task<bool> IsEmployeeDuplicateAsync(string email, int excludedEmployeeId = 0)
     {
         return await _applicationDbContext
             .Employees
                 .AsNoTracking()
-                    .AnyAsync(e => e.Email == email);
+                    .AnyAsync(e => e.Email == email && e.Id != excludedEmployeeId);
     }
 }

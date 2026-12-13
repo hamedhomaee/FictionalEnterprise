@@ -2,6 +2,7 @@ using CompanyConnect.Core.Domain.Entities;
 using CompanyConnect.Core.Domain.RepositoryContracts;
 using CompanyConnect.Core.Dto;
 using FluentValidation;
+using FluentValidation.Results;
 
 namespace CompanyConnect.WebApi.Validators;
 
@@ -37,13 +38,19 @@ public class UpdateEmployeeValidator : AbstractValidator<UpdateEmployeeDto>
             .EmailAddress()
             .CustomAsync(async (email, context, cancellationToken) =>
             {
-                bool result = await _employeeRepository.IsEmployeeDuplicateAsync(email);
+                int employeeId = (int)context.RootContextData["EmployeeId"];
+
+                bool result = await _employeeRepository
+                    .IsEmployeeDuplicateAsync(email, employeeId);
 
                 if (result)
                 {
-                    context.AddFailure(
+                    context.AddFailure(new ValidationFailure(
                         nameof(Employee.Email),
-                        "An employee with this email already exists.");
+                        "An employee with this email already exists.")
+                    {
+                        ErrorCode = "409"
+                    });
                 }
             })
             .When(e => !string.IsNullOrWhiteSpace(e.Email));
