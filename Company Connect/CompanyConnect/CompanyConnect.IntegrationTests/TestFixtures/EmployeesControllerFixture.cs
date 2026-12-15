@@ -38,7 +38,7 @@ public sealed class EmployeesControllerFixture : IAsyncLifetime
         {
             ApplicationDbContext.Employees.Remove(fakeEmployee);
             
-            await ApplicationDbContext.SaveChangesAsync(cancellationToken);
+            await ApplicationDbContext.SaveChangesAsync();
         }
 
         // Disposing unnecessary instances

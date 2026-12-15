@@ -149,7 +149,7 @@ public class EmployeesController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteEmployeeAsync(int id, CancellationToken cancellationToken)
     {
-        if (id == 0)
+        if (id <= 0)
         {
             return Problem(
                 statusCode: StatusCodes.Status400BadRequest,

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using CompanyConnect.Core.Domain.Entities;
 using CompanyConnect.IntegrationTests.TestFixtures;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +9,10 @@ public class EmployeesControllerTests(
     EmployeesControllerFixture employeesControllerFixture
 ) : IClassFixture<EmployeesControllerFixture>
 {
+    #region PrivateRegions
     private readonly EmployeesControllerFixture _employeesControllerFixture = employeesControllerFixture;
     private const string EmployeesEndpoint = "api/employees";
+    #endregion
 
     #region CreateEmployeeAsync
     [Fact]
@@ -314,6 +315,7 @@ public class EmployeesControllerTests(
     public async Task UpdateEmployeeAsync_WhenPerformedOnExistingEmployeeWithValidData_ShouldReturnNoContentResultAndValuesArePersisted()
     {
         int fakeEmployeeId = 0;
+
         try
         {
             // Arrange
@@ -419,7 +421,7 @@ public class EmployeesControllerTests(
     }
 
     [Fact]
-    public async Task UpdateEmployeeAsync_WhenNegativeNumberAsIdIsPassed_ShouldReturn400Result()
+    public async Task UpdateEmployeeAsync_WhenNegativeIdIsPassed_ShouldReturn400Result()
     {
         // Arrange
         var expectedResult = HttpStatusCode.BadRequest;
@@ -666,6 +668,120 @@ public class EmployeesControllerTests(
     }
     #endregion
 
+    #region DeleteEmployeeAsync
+    [Fact]
+    public async Task DeleteEmployeeAsync_WhenValidEmployeeIdIsPassed_ShouldReturnNoContentResultAndEmployeeIsNotInDatabase()
+    {
+        int fakeEmployeeId = 0;
+
+        try
+        {
+            // Arrange
+            var expectedValue = HttpStatusCode.NoContent;
+
+            Employee fakeEmployee = new()
+            {
+                FirstName = "Fake First Name",
+                LastName = "Fake Last Name",
+                Email = Constants.FakeEmailAddress,
+                PhoneNumber = Constants.FakePhoneNumber,
+                HireDate = DateTime.Now,
+                Department = "Fake Department",
+                JobTitle = "Fake Job Title",
+                Salary = 4000.9M,
+                IsEmploymentTerminated = false,
+                CreatedAt = DateTime.Now
+            };
+
+            // Create the fake employee for the first time
+            fakeEmployeeId = await AddFakeEmployeeIntoDatabase(fakeEmployee);
+
+            // Delete the fake employee
+            HttpRequestMessage deleteEmployeeHttpRequestMessage = new(
+                HttpMethod.Delete,
+                $"{EmployeesEndpoint}/{fakeEmployeeId}");
+
+            // Act
+            var response = await _employeesControllerFixture
+                .HttpClient.SendAsync(deleteEmployeeHttpRequestMessage);
+
+            var actualValue = response.StatusCode;
+
+            // Assert
+            Assert.Equal(expectedValue, actualValue);
+
+            // Make sure the employee does not exists in the database
+            Employee? deletedEmployee = await _employeesControllerFixture
+                .ApplicationDbContext
+                    .Employees
+                        .AsNoTracking()
+                            .FirstOrDefaultAsync(e => e.Id == fakeEmployeeId);
+
+            Assert.Null(deletedEmployee);
+        }
+        catch
+        {
+            await RemoveFakeEmployeeFromDatabase(fakeEmployeeId);
+
+            throw new Exception("The endpoint has not deleted the employee.");
+        }
+    }
+
+    [Fact]
+    public async Task DeleteEmployeeAsync_WhenEmployeeDoesNotExistInDatabase_ShouldReturnNoFoundResult()
+    {
+        int nonExistingEmployeeId = 0;
+
+        // Arrange
+        var expectedValue = HttpStatusCode.NotFound;
+
+        // Find the last employee ID
+        var lastEmployee = await _employeesControllerFixture
+            .ApplicationDbContext
+                .Employees
+                    .AsNoTracking()
+                        .OrderByDescending(e => e.Id)
+                            .FirstOrDefaultAsync();
+
+        // Get the ID of an employee that we are sure does not exist in the database
+        nonExistingEmployeeId = lastEmployee?.Id + 1 ?? 0;
+
+        // Try deleting the non existing employee
+        HttpRequestMessage deleteEmployeeHttpRequestMessage = new(
+            HttpMethod.Delete,
+            $"{EmployeesEndpoint}/{nonExistingEmployeeId}");
+
+        // Act
+        var response = await _employeesControllerFixture
+            .HttpClient.SendAsync(deleteEmployeeHttpRequestMessage);
+
+        var actualValue = response.StatusCode;
+
+        // Assert
+        Assert.Equal(expectedValue, actualValue);
+    }
+
+    [Fact]
+    public async Task DeleteEmployeeAsync_WhenNegativeIdIsPassed_ShouldReturn400Result()
+    {
+        // Arrange
+        var expectedResult = HttpStatusCode.BadRequest;
+
+        HttpRequestMessage deleteEmployeeHttpRequestMessage = new(
+                HttpMethod.Delete,
+                $"{EmployeesEndpoint}/-1");
+
+        // Act
+        var response = await _employeesControllerFixture
+            .HttpClient.SendAsync(deleteEmployeeHttpRequestMessage);
+
+        var actualResult = response.StatusCode;
+
+        // Assert
+        Assert.Equal(expectedResult, actualResult);
+    }
+    #endregion
+
     #region PrivateMethods
     private async Task<int> AddFakeEmployeeIntoDatabase(Employee employee)
     {
@@ -676,7 +792,7 @@ public class EmployeesControllerTests(
 
         await _employeesControllerFixture
             .ApplicationDbContext
-                .SaveChangesAsync(cancellationToken);
+                .SaveChangesAsync();
 
         return employee.Id;
     }

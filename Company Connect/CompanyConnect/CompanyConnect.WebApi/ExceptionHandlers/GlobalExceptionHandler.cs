@@ -1,3 +1,4 @@
+using CompanyConnect.Core.CustomExceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -24,7 +25,7 @@ internal sealed class GlobalExceptionHandler(
             ValidationException =>
                 (StatusCodes.Status400BadRequest, "Validation failed"),
 
-            KeyNotFoundException =>
+            KeyNotFoundException or EntityNotFoundException =>
                 (StatusCodes.Status404NotFound, "Resource not found"),
 
             UnauthorizedAccessException =>

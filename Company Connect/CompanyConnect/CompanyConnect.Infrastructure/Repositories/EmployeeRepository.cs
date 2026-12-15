@@ -26,7 +26,7 @@ public class EmployeeRepository(
 
         employee = await _applicationDbContext
             .Employees
-                .SingleOrDefaultAsync(e => e.Id == employeeId) ?? throw new EntityNotFoundException();
+                .SingleOrDefaultAsync(e => e.Id == employeeId, cancellationToken: cancellationToken) ?? throw new EntityNotFoundException();
 
         _applicationDbContext.Employees.Remove(employee);
 
