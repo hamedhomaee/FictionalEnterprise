@@ -1,3 +1,5 @@
 namespace CompanyConnect.Core.Dto;
 
-public sealed record SearchEmployeeDto(string SearchTerm);
+public sealed record SearchEmployeeDto(
+    string? SearchField,
+    string SearchTerm);
